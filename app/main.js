@@ -1466,6 +1466,9 @@ async function execute(steps, localOnly, resolveStep) {
           live?.typingPause?.(performance.now() - start + gap);
         await delay(gap);
       }
+      // A switch during the last character can't recall it, but it must
+      // still pause the batch instead of reporting success.
+      await checkKeys();
     } else if (a === "type") {
       for (const chunk of linux && !driver.gnome
         ? [s.text]

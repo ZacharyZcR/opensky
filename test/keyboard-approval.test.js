@@ -149,6 +149,33 @@ test("X11 stops typing at the first change of focus, including after approval", 
   }
 });
 
+test("X11 pauses when focus changes during the last character", async () => {
+  // A changed frame lets verification accept the step. The focus check must
+  // still stop the batch before the next key. The sent character stays sent.
+  for (const steps of [
+    [
+      { action: "type", text: "hi" },
+      { action: "press", text: "tab" },
+    ],
+    [{ action: "type", text: "h" }],
+  ]) {
+    const desk = desktop("linux");
+    const last = steps[0].text.at(-1);
+    desk.driver.type = (text) => {
+      desk.keys.push([desk.focus, text]);
+      if (text === last) {
+        desk.focus = "chat";
+        desk.frame++;
+      }
+    };
+    await assert.rejects(desk.act(steps), /target changed/);
+    assert.deepEqual(
+      desk.keys,
+      [...steps[0].text].map((c) => ["editor", c]),
+    );
+  }
+});
+
 test("X11 checks takeover again during the next character's focus lookup", async () => {
   const desk = desktop("linux");
   desk.driver.keyboardTarget = async () => {
